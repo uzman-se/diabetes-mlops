@@ -1,8 +1,10 @@
+# each stage runs a notebook with papermill
+# the executed copy (with outputs) is saved in notebooks/runs/
 stages:
   preprocess:
-    cmd: python src/preprocess.py
+    cmd: papermill notebooks/04_preprocess.ipynb notebooks/runs/04_preprocess.ipynb --no-progress-bar
     deps:
-      - src/preprocess.py
+      - notebooks/04_preprocess.ipynb
       - data/raw/diabetes.csv
     params:
       - preprocess
@@ -11,9 +13,9 @@ stages:
       - data/processed/test.csv
 
   train:
-    cmd: python src/train.py
+    cmd: papermill notebooks/05_train.ipynb notebooks/runs/05_train.ipynb --no-progress-bar
     deps:
-      - src/train.py
+      - notebooks/05_train.ipynb
       - data/processed/train.csv
     params:
       - train
@@ -23,9 +25,9 @@ stages:
           cache: false
 
   evaluate:
-    cmd: python src/evaluate.py
+    cmd: papermill notebooks/06_evaluate.ipynb notebooks/runs/06_evaluate.ipynb --no-progress-bar
     deps:
-      - src/evaluate.py
+      - notebooks/06_evaluate.ipynb
       - models/model.pkl
       - models/run_info.json
       - data/processed/test.csv

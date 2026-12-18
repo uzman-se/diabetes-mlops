@@ -9,3 +9,5 @@ evidently==0.7.23
 pytest==9.2.0
 matplotlib==3.11.2
 pyyaml==6.0.5
+papermill==2.7.0
+ipykernel==7.4.0
