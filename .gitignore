@@ -17,3 +17,6 @@ mlflow.db
 
 # Jupyter
 .ipynb_checkpoints/
+
+# API prediction logs
+logs/
