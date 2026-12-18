@@ -1,24 +1,28 @@
-"""Download the CDC Diabetes Health Indicators dataset (UCI id 891)."""
-import argparse
-from pathlib import Path
-
+# Download the CDC Diabetes Health Indicators dataset from UCI (id = 891)
+import os
 import pandas as pd
 from ucimlrepo import fetch_ucirepo
 
+OUT_FILE = "data/raw/diabetes.csv"
 
-def main(out_path: str) -> None:
-    ds = fetch_ucirepo(id=891)
-    df = pd.concat([ds.data.features, ds.data.targets], axis=1)
 
-    out = Path(out_path)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    df.to_csv(out, index=False)
+def download_data():
+    print("Downloading dataset from UCI...")
+    dataset = fetch_ucirepo(id=891)
 
-    print(f"Saved {len(df):,} rows x {df.shape[1]} columns -> {out}")
-    print(df["Diabetes_binary"].value_counts().rename("count").to_string())
+    # features and target come separately, so join them
+    X = dataset.data.features
+    y = dataset.data.targets
+    df = pd.concat([X, y], axis=1)
+
+    os.makedirs("data/raw", exist_ok=True)
+    df.to_csv(OUT_FILE, index=False)
+
+    print("Saved to", OUT_FILE)
+    print("Shape:", df.shape)
+    print("Target counts:")
+    print(df["Diabetes_binary"].value_counts())
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--out", default="data/raw/diabetes.csv")
-    main(parser.parse_args().out)
+    download_data()

@@ -1,0 +1,16 @@
+preprocess:
+  test_size: 0.2
+  random_state: 42
+
+train:
+  model: hist_gb          # logreg | random_forest | hist_gb
+  random_state: 42
+  logreg:
+    alpha: 1.0         # alpha = 1/C, bigger = more regularization
+  random_forest:
+    n_estimators: 200
+    max_depth: 12
+  hist_gb:
+    learning_rate: 0.1
+    max_iter: 300
+    max_depth: 6
