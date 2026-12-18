@@ -1,0 +1,16 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets
+.env
+
+# MLflow local runs (proof = screenshots)
+mlruns/
+mlartifacts/
+mlflow.db
+
+# macOS
+.DS_Store
