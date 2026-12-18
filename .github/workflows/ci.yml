@@ -1,0 +1,99 @@
+# CI/CD pipeline
+# on every push / pull request: get data -> run DVC pipeline -> run tests
+# then build the docker image, test it, and push it to GitHub Container Registry
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:    # run button in the Actions tab
+
+jobs:
+  test:
+    name: Pipeline + Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      # DVC remote is on my laptop, so CI downloads the data from UCI again
+      # and makes data v2 the same way (remove duplicates)
+      - name: Get data
+        run: |
+          python src/get_data.py
+          python src/clean_data.py
+
+      - name: Run DVC pipeline
+        run: dvc repro --force
+
+      - name: Show metrics
+        run: dvc metrics show
+
+      - name: Run tests
+        run: pytest -v
+
+      - name: Upload model and metrics
+        uses: actions/upload-artifact@v7
+        with:
+          name: model
+          path: |
+            models/model.pkl
+            reports/metrics.json
+            reports/confusion_matrix.png
+
+  docker:
+    name: Docker build + deploy
+    needs: test           # only runs if the tests passed
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Download model from test job
+        uses: actions/download-artifact@v8
+        with:
+          name: model
+
+      - name: Build docker image
+        run: docker build -t diabetes-api .
+
+      - name: Smoke test the container
+        run: |
+          docker run -d --name api -p 8000:8000 diabetes-api
+          sleep 8
+          curl --fail http://localhost:8000/health
+          curl --fail -X POST http://localhost:8000/predict \
+            -H "Content-Type: application/json" -d @app/sample_request.json
+          docker stop api
+
+      # deploy step: only on push to main (not on pull requests)
+      - name: Log in to GitHub Container Registry
+        if: github.event_name == 'push'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push image
+        if: github.event_name == 'push'
+        run: |
+          IMAGE=ghcr.io/${{ github.repository }}
+          docker tag diabetes-api $IMAGE:latest
+          docker tag diabetes-api $IMAGE:${{ github.sha }}
+          docker push $IMAGE:latest
+          docker push $IMAGE:${{ github.sha }}
